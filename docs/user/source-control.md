@@ -191,6 +191,11 @@ for ten minutes during a GitHub outage; new credentials must be verified first. 
 an uncertain result is never automatically retried elsewhere. Listings, diffs, and checkout or
 PR creation from Git actions continue to use the project's environment.
 
+If you administer the repository on GitHub, **Merge as administrator** merges past the checks and
+approvals the branch requires, the same override GitHub offers its administrators. It asks you to
+confirm, and it never appears for anyone the host would refuse it to. A repository set to hold its
+administrators to its own rules still says no, and passes that answer back in its own words.
+
 For Azure DevOps, use the host website to change comments. Bitbucket does not support reopening a
 declined pull request.
 

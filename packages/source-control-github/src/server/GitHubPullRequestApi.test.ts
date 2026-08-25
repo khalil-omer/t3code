@@ -2617,6 +2617,44 @@ layer("GitHubPullRequestApi.layer", (it) => {
     }),
   );
 
+  it.effect("merges directly as an administrator, past a merge queue and to nothing else", () =>
+    Effect.gen(function* () {
+      route(["query PullRequestActionState", actionState({ isMergeQueueEnabled: true })]);
+      const cli = yield* GitHubPullRequestApi.GitHubPullRequestApi;
+
+      yield* cli.runPullRequestAction({
+        cwd: "/w",
+        repository: "acme/web",
+        host: "github.com",
+        number: 7,
+        action: "merge",
+        mergeMethod: "squash",
+        adminMerge: true,
+      });
+
+      expect(variablesOf("mergePullRequest(")).toEqual([
+        { input: { pullRequestId: "PR_7", mergeMethod: "SQUASH" } },
+      ]);
+      expect(variablesOf("enablePullRequestAutoMerge(")).toEqual([]);
+
+      // An armed merge that skipped the requirements it exists to wait for would be a standing
+      // instruction to do nothing, so the override never turns auto-merge into a merge.
+      yield* cli.runPullRequestAction({
+        cwd: "/w",
+        repository: "acme/web",
+        host: "github.com",
+        number: 7,
+        action: "enable-auto-merge",
+        mergeMethod: "squash",
+        adminMerge: true,
+      });
+
+      expect(variablesOf("enablePullRequestAutoMerge(")).toEqual([
+        { input: { pullRequestId: "PR_7", mergeMethod: "SQUASH" } },
+      ]);
+    }),
+  );
+
   it.effect("arms auto-merge with the same strategy a merge would have used", () =>
     Effect.gen(function* () {
       route(["query PullRequestActionState", actionState()]);
@@ -4351,6 +4389,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
           canTriage: false,
           canUpdate: true,
           didAuthor: true,
+          canAdminister: false,
         });
       }),
   );
@@ -4462,6 +4501,7 @@ layer("GitHubPullRequestApi.layer", (it) => {
         canTriage: false,
         canUpdate: true,
         didAuthor: true,
+        canAdminister: false,
       });
       yield* TestClock.setTime(Date.parse("2100-01-01T00:00:00Z"));
     }),

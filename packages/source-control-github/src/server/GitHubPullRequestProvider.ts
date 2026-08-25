@@ -28,6 +28,9 @@ const CAPABILITIES: PullRequestCapabilities = {
   actions: [...definition.changeRequestActions],
   mergeMethods: ["merge", "squash", "rebase"],
   deleteBranch: true,
+  // A direct merge by an administrator goes in without waiting for what the branch's protection
+  // asks for, the way `gh pr merge --admin` does it.
+  adminMerge: true,
   updateMethods: ["merge", "rebase"],
   search: true,
   reactions: true,
@@ -61,6 +64,9 @@ const CAPABILITIES: PullRequestCapabilities = {
  * Asking somebody else for a review needs write access, which is the one thing here an author
  * cannot do on their own pull request: GitHub shows an outside contributor the reviewer control
  * and refuses the request behind it.
+ *
+ * Merging past what the branch's protection asks for is narrower than merging: administrators
+ * only, which is why it is a permission of its own rather than another entry in `actions`.
  */
 export function gitHubViewerPermissions(access: GitHubViewerAccess): PullRequestViewerPermissions {
   return {
@@ -93,6 +99,9 @@ export function gitHubViewerPermissions(access: GitHubViewerAccess): PullRequest
     ...(access.canUpdateBranch === true ? { updateMethods: CAPABILITIES.updateMethods } : {}),
     // Triage is the one role that labels without writing, which is what triage is for.
     labels: access.canTriage,
+    // Said only when it is true. The field is withheld by default, so an administrator who is
+    // also somehow without write access is offered neither merge — which is the honest answer.
+    ...(access.canAdminister && access.canWrite ? { adminMerge: true } : {}),
   };
 }
 
@@ -598,6 +607,7 @@ export const make = Effect.gen(function* () {
             : { expectedStackHeads: input.expectedStackHeads }),
           ...(input.mergeMethod === undefined ? {} : { mergeMethod: input.mergeMethod }),
           ...(input.updateMethod === undefined ? {} : { updateMethod: input.updateMethod }),
+          ...(input.adminMerge === undefined ? {} : { adminMerge: input.adminMerge }),
         })
         .pipe(Effect.mapError(fail("runAction"))),
 

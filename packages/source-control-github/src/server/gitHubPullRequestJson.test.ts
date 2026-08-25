@@ -1056,6 +1056,7 @@ describe("viewer permission decoding", () => {
       canUpdate: true,
       didAuthor: true,
       canDeleteBranch: false,
+      canAdminister: false,
     });
   });
 
@@ -1076,7 +1077,27 @@ describe("viewer permission decoding", () => {
       canUpdate: false,
       didAuthor: false,
       canDeleteBranch: false,
+      canAdminister: false,
     });
+  });
+
+  it("calls an administrator one, and stops there", () => {
+    const administers = (permission: string) =>
+      expectSuccess(
+        decodeViewerPermissionsJson(
+          viewerJson({
+            viewerPermission: permission,
+            pullRequest: { viewerCanUpdate: true, viewerDidAuthor: false },
+          }),
+        ),
+      ).canAdminister;
+
+    expect(administers("ADMIN")).toBe(true);
+    // A maintainer pushes and merges like any other writer, and branch protection refuses them
+    // exactly as it refuses a writer. Reading MAINTAIN as an override would offer a bypass the
+    // host never grants.
+    expect(administers("MAINTAIN")).toBe(false);
+    expect(administers("WRITE")).toBe(false);
   });
 
   it("reads silence as permission, but not as authorship", () => {
@@ -1090,6 +1111,7 @@ describe("viewer permission decoding", () => {
       canUpdate: true,
       didAuthor: false,
       canDeleteBranch: false,
+      canAdminister: false,
     });
   });
 

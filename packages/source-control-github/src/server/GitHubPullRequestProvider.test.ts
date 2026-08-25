@@ -22,6 +22,7 @@ const coreFields = {
     canTriage: true,
     canUpdate: true,
     didAuthor: false,
+    canAdminister: false,
     mergeCapabilities: { merge: true, squash: true, rebase: true },
   },
 };
@@ -92,6 +93,7 @@ it.effect("advertises standalone branch deletion for source repository writers",
       canTriage: false,
       canUpdate: false,
       didAuthor: false,
+      canAdminister: false,
       canDeleteBranch: true,
     };
     expect(gitHubViewerPermissions(access).actions).toContain("delete-branch");
@@ -265,6 +267,7 @@ describe("gitHubViewerPermissions", () => {
         canTriage: true,
         canUpdate: true,
         didAuthor: false,
+        canAdminister: false,
       }),
     ).toEqual({
       // Arming a merge for later is the merge, so it travels with it.
@@ -298,6 +301,7 @@ describe("gitHubViewerPermissions", () => {
         canTriage: false,
         canUpdate: false,
         didAuthor: false,
+        canAdminister: false,
       }),
     ).toEqual({
       actions: [],
@@ -316,6 +320,7 @@ describe("gitHubViewerPermissions", () => {
       canTriage: true,
       canUpdate: false,
       didAuthor: false,
+      canAdminister: false,
     });
     expect(permissions.labels).toBe(true);
     expect(permissions.requestReviewers).toBe(false);
@@ -329,6 +334,7 @@ describe("gitHubViewerPermissions", () => {
         canTriage: false,
         canUpdate: true,
         didAuthor: true,
+        canAdminister: false,
       }),
     ).toEqual({
       // Merging is the one thing writing is needed for, now or later; the rest an author may do.
@@ -340,6 +346,29 @@ describe("gitHubViewerPermissions", () => {
       requestReviewers: false,
       labels: false,
     });
+  });
+
+  it("offers the override merge to an administrator, and to nobody else", () => {
+    expect(
+      gitHubViewerPermissions({
+        canWrite: true,
+        canTriage: true,
+        canUpdate: true,
+        didAuthor: false,
+        canAdminister: true,
+      }).adminMerge,
+    ).toBe(true);
+    // A writer who is not an administrator gets the merge and not the override: GitHub refuses
+    // them the bypass, so the control would only ever hand back the refusal they already had.
+    expect(
+      gitHubViewerPermissions({
+        canWrite: true,
+        canTriage: true,
+        canUpdate: true,
+        didAuthor: false,
+        canAdminister: false,
+      }).adminMerge,
+    ).toBeUndefined();
   });
 
   it.effect("uses the permissions carried by the core read without a second request", () =>
@@ -537,6 +566,7 @@ describe("gitHubViewerPermissions", () => {
               canTriage: true,
               canUpdate: true,
               didAuthor: false,
+              canAdminister: false,
               mergeCapabilities: { merge: true, squash: true, rebase: true },
             }),
         }),
@@ -636,6 +666,7 @@ it.effect("does not classify same-repository gates as fork workflow approvals", 
             canTriage: true,
             canUpdate: true,
             didAuthor: false,
+            canAdminister: false,
             mergeCapabilities: { merge: true, squash: true, rebase: true },
           }),
       }),
@@ -683,6 +714,7 @@ it.effect("keeps an unsafe workflow approval scope visible as unknown", () =>
             canTriage: true,
             canUpdate: true,
             didAuthor: false,
+            canAdminister: false,
             mergeCapabilities: { merge: true, squash: true, rebase: true },
           }),
       }),
@@ -722,6 +754,7 @@ it.effect("propagates workflow discovery rate limits", () =>
             canTriage: true,
             canUpdate: true,
             didAuthor: false,
+            canAdminister: false,
             mergeCapabilities: { merge: true, squash: true, rebase: true },
           }),
       }),
@@ -735,6 +768,7 @@ describe("getViewerPermissions", () => {
     canTriage: true,
     canUpdate: true,
     didAuthor: false,
+    canAdminister: false,
     mergeCapabilities: { merge: true, squash: true, rebase: true },
   };
 
@@ -906,7 +940,7 @@ describe("getChangeRequest commits", () => {
     avatarsByLogin: new Map<string, string>(),
     botLogins: new Set<string>(),
     commitStats: new Map<string, { readonly additions: number; readonly deletions: number }>(),
-    viewer: { canUpdate: true, didAuthor: false },
+    viewer: { canUpdate: true, didAuthor: false, canAdminister: false },
   };
 
   const layerWith = (commits: GitHubReviewThreadComments["commits"]) =>

@@ -746,6 +746,8 @@ export class GitHubPullRequestApi extends Context.Service<
       readonly removeAgentCreditsOnMerge?: boolean;
       readonly mergeMethod?: PullRequestMergeMethod;
       readonly updateMethod?: PullRequestUpdateMethod;
+      /** Only read for `merge`, where it merges without waiting for the branch's requirements. */
+      readonly adminMerge?: boolean;
     }) => Effect.Effect<void, GitHubPullRequestApiError>;
 
     readonly commentOnPullRequest: (input: {
@@ -2845,10 +2847,13 @@ export const make = Effect.gen(function* () {
         // `--auto` on a pull request that is mergeable right now simply merges it, as `gh` does.
         // GitHub stores the strategy with a standing instruction rather than choosing one at
         // merge time, so arming still names it.
+        // An administrator's merge is always the direct one: it goes in without waiting for the
+        // queue or the branch's requirements, which is all `gh pr merge --admin` does differently.
         const auto =
-          state.isMergeQueueEnabled === true ||
-          (action === "enable-auto-merge" &&
-            !IMMEDIATELY_MERGEABLE.has(state.mergeStateStatus?.toUpperCase() ?? ""));
+          !(action === "merge" && input.adminMerge === true) &&
+          (state.isMergeQueueEnabled === true ||
+            (action === "enable-auto-merge" &&
+              !IMMEDIATELY_MERGEABLE.has(state.mergeStateStatus?.toUpperCase() ?? "")));
         yield* graphql({
           host: input.host,
           operation: "runPullRequestAction",
