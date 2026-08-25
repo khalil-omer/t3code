@@ -79,6 +79,11 @@ GitLab calls these merge requests.
 GitHub, GitLab, and Azure DevOps support auto-merge while checks are outstanding. GitHub also
 supports approving waiting fork workflows and opening a revert pull request for a merged change.
 
+If you administer the repository on GitHub, **Merge as administrator** merges past the checks and
+approvals the branch requires, the same override GitHub offers its administrators. It asks you to
+confirm, and it never appears for anyone the host would refuse it to. A repository set to hold its
+administrators to its own rules still says no, and passes that answer back in its own words.
+
 For Azure DevOps, use the host website to view diffs or change comments. Bitbucket does not support
 reopening a declined pull request.
 
