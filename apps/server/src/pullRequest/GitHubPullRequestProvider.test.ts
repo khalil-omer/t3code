@@ -153,6 +153,7 @@ describe("gitHubViewerPermissions", () => {
         canTriage: true,
         canUpdate: true,
         didAuthor: false,
+        canAdminister: false,
       }),
     ).toEqual({
       // Arming a merge for later is the merge, so it travels with it.
@@ -185,6 +186,7 @@ describe("gitHubViewerPermissions", () => {
         canTriage: false,
         canUpdate: false,
         didAuthor: false,
+        canAdminister: false,
       }),
     ).toEqual({
       actions: [],
@@ -203,6 +205,7 @@ describe("gitHubViewerPermissions", () => {
       canTriage: true,
       canUpdate: false,
       didAuthor: false,
+      canAdminister: false,
     });
     expect(permissions.labels).toBe(true);
     expect(permissions.requestReviewers).toBe(false);
@@ -216,6 +219,7 @@ describe("gitHubViewerPermissions", () => {
         canTriage: false,
         canUpdate: true,
         didAuthor: true,
+        canAdminister: false,
       }),
     ).toEqual({
       // Merging is the one thing writing is needed for, now or later; the rest an author may do.
@@ -227,6 +231,29 @@ describe("gitHubViewerPermissions", () => {
       requestReviewers: false,
       labels: false,
     });
+  });
+
+  it("offers the override merge to an administrator, and to nobody else", () => {
+    expect(
+      gitHubViewerPermissions({
+        canWrite: true,
+        canTriage: true,
+        canUpdate: true,
+        didAuthor: false,
+        canAdminister: true,
+      }).adminMerge,
+    ).toBe(true);
+    // A writer who is not an administrator gets the merge and not the override: GitHub refuses
+    // them the bypass, so the control would only ever hand back the refusal they already had.
+    expect(
+      gitHubViewerPermissions({
+        canWrite: true,
+        canTriage: true,
+        canUpdate: true,
+        didAuthor: false,
+        canAdminister: false,
+      }).adminMerge,
+    ).toBeUndefined();
   });
 
   it.effect("uses the small viewer-access read for core permissions", () =>
@@ -309,6 +336,7 @@ describe("gitHubViewerPermissions", () => {
             GitHubCli.PinnedGitHubCredential.pipe(
               Effect.map((credential) => ({
                 canWrite: false,
+                canAdminister: false,
                 mergeCapabilities: {
                   merge: true,
                   squash: credential?.credentialFingerprint !== "restricted",
@@ -322,6 +350,7 @@ describe("gitHubViewerPermissions", () => {
               canTriage: false,
               canUpdate: true,
               didAuthor: false,
+              canAdminister: false,
             }),
         }),
       ),
@@ -418,7 +447,13 @@ describe("gitHubViewerPermissions", () => {
               mergeCapabilities: { merge: true, squash: true, rebase: true },
             }),
           getViewerAccess: () =>
-            Effect.succeed({ canWrite: true, canTriage: true, canUpdate: true, didAuthor: false }),
+            Effect.succeed({
+              canWrite: true,
+              canTriage: true,
+              canUpdate: true,
+              didAuthor: false,
+              canAdminister: false,
+            }),
         }),
       ),
     ),
@@ -482,7 +517,13 @@ it.effect("does not classify same-repository gates as fork workflow approvals", 
             mergeCapabilities: { merge: true, squash: true, rebase: true },
           }),
         getViewerAccess: () =>
-          Effect.succeed({ canWrite: true, canTriage: true, canUpdate: true, didAuthor: false }),
+          Effect.succeed({
+            canWrite: true,
+            canTriage: true,
+            canUpdate: true,
+            didAuthor: false,
+            canAdminister: false,
+          }),
       }),
     ),
   ),
@@ -529,7 +570,13 @@ it.effect("keeps an unsafe workflow approval scope visible as unknown", () =>
             mergeCapabilities: { merge: true, squash: true, rebase: true },
           }),
         getViewerAccess: () =>
-          Effect.succeed({ canWrite: true, canTriage: true, canUpdate: true, didAuthor: false }),
+          Effect.succeed({
+            canWrite: true,
+            canTriage: true,
+            canUpdate: true,
+            didAuthor: false,
+            canAdminister: false,
+          }),
       }),
     ),
   ),
@@ -568,7 +615,13 @@ it.effect("propagates workflow discovery rate limits", () =>
             mergeCapabilities: { merge: true, squash: true, rebase: true },
           }),
         getViewerAccess: () =>
-          Effect.succeed({ canWrite: true, canTriage: true, canUpdate: true, didAuthor: false }),
+          Effect.succeed({
+            canWrite: true,
+            canTriage: true,
+            canUpdate: true,
+            didAuthor: false,
+            canAdminister: false,
+          }),
       }),
     ),
   ),
@@ -598,7 +651,13 @@ describe("getViewerPermissions", () => {
           getViewerAccess: () =>
             Effect.sync(() => {
               accessReads++;
-              return { canWrite: true, canTriage: true, canUpdate: true, didAuthor: false };
+              return {
+                canWrite: true,
+                canAdminister: false,
+                canTriage: true,
+                canUpdate: true,
+                didAuthor: false,
+              };
             }),
         }),
       ),
@@ -615,7 +674,13 @@ describe("getViewerPermissions", () => {
       getPullRequestDetail: () => Effect.succeed(openDetail),
       getPullRequestBaseComparison: () => comparison,
       getViewerAccess: () =>
-        Effect.succeed({ canWrite: true, canTriage: true, canUpdate: true, didAuthor: false }),
+        Effect.succeed({
+          canWrite: true,
+          canTriage: true,
+          canUpdate: true,
+          didAuthor: false,
+          canAdminister: false,
+        }),
     });
 
   it.effect("offers update-branch when the comparison grants it", () =>
@@ -661,7 +726,13 @@ describe("getViewerPermissions", () => {
           getViewerAccess: (input) =>
             Effect.sync(() => {
               viewerAllowReserve = input.allowReserve;
-              return { canWrite: true, canTriage: true, canUpdate: true, didAuthor: false };
+              return {
+                canWrite: true,
+                canTriage: true,
+                canUpdate: true,
+                didAuthor: false,
+                canAdminister: false,
+              };
             }),
         }),
       ),
@@ -696,7 +767,13 @@ describe("getViewerPermissions", () => {
               }),
             ),
           getViewerAccess: () =>
-            Effect.succeed({ canWrite: true, canTriage: true, canUpdate: true, didAuthor: false }),
+            Effect.succeed({
+              canWrite: true,
+              canTriage: true,
+              canUpdate: true,
+              didAuthor: false,
+              canAdminister: false,
+            }),
         }),
       ),
     ),
@@ -742,7 +819,7 @@ describe("getChangeRequest commits", () => {
     reviewers: [],
     avatarsByLogin: new Map<string, string>(),
     commitStats: new Map<string, { readonly additions: number; readonly deletions: number }>(),
-    viewer: { canUpdate: true, didAuthor: false },
+    viewer: { canUpdate: true, didAuthor: false, canAdminister: false },
   };
 
   const layerWith = (commits: GitHubReviewThreadComments["commits"]) =>
